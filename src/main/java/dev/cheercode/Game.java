@@ -5,21 +5,23 @@ import dev.cheercode.dialoges.BetDialog;
 import dev.cheercode.dialoges.BigDecimalDialog;
 import dev.cheercode.dialoges.Dialog;
 import dev.cheercode.player.Bot;
-import dev.cheercode.player.Player;
+import dev.cheercode.new_player.Player;
+//import dev.cheercode.player.Player;
 import dev.cheercode.player.RealPlayer;
 import dev.cheercode.renderer.RouletteRenderer;
 import dev.cheercode.roulette.Roulette;
 import dev.cheercode.roulette.sector.Sector;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class Game {
 
-    private static final String ASK_BET_MONEY_MESSAGE = "Введите количество денег:";
-    private static final String ASK_BET_TYPE_MESSAGE = "Введите тип ставки:";
+//    private static final String ASK_BET_MONEY_MESSAGE = "Введите количество денег:";
+//    private static final String ASK_BET_TYPE_MESSAGE = "Введите тип ставки:";
     private final Roulette roulette;
     private final RouletteRenderer renderer;
     private final BetFactory betFactory;
@@ -43,17 +45,21 @@ public class Game {
 
         for (Player player : players) {
 
-            BigDecimal money;
-            Bet bet;
             System.out.printf("%s, сделайте ставку:\n", player.getName());
-            if (player instanceof RealPlayer realPlayer) {
-                money = askBetMoney(realPlayer.getMoney());
-                bet = askBet(money);
-            } else {
-                Bot bot = (Bot) player;
-                money = askBetMoneyFromBot(bot);
-                bet = askBetFromBot(bot, money);
-            }
+
+            BigDecimal money = player.getBetMoney(BigDecimal.ONE, player.getMoney());
+            Bet bet = player.makeBet(money, this::getAvailableKeys, betFactory::get);
+
+//            BigDecimal money;
+//            Bet bet;
+//            if (player instanceof RealPlayer realPlayer) {
+//                money = askBetMoney(realPlayer.getMoney());
+//                bet = askBet(money);
+//            } else {
+//                Bot bot = (Bot) player;
+//                money = askBetMoneyFromBot(bot);
+//                bet = askBetFromBot(bot, money);
+//            }
 
             bets.put(player, bet);
         }
@@ -75,38 +81,50 @@ public class Game {
         }
     }
 
-    private Bet askBetFromBot(Bot bot, BigDecimal money) {
-        System.out.println(ASK_BET_TYPE_MESSAGE);
-        String key = bot.makeBet();
-        System.out.println(key);
-        return betFactory.get(money, key);
-    }
-
-    private BigDecimal askBetMoneyFromBot(Bot bot) {
-        System.out.println(ASK_BET_MONEY_MESSAGE);
-        BigDecimal betMoney = bot.getBetMoney();
-        System.out.println(betMoney);
-        return betMoney;
-    }
-
-    // TODO костыль
     private BigDecimal calculateProfit(Bet bet) {
         BigDecimal money = new BigDecimal(bet.getMoney().toString());
-        return money.multiply(bet.getCoefficient()).add(money);
+        return money.multiply(bet.getCoefficient());
     }
 
-    private Bet askBet(BigDecimal money) {
-        Dialog<Bet> dialog = new BetDialog(ASK_BET_TYPE_MESSAGE, "Неправильный ввод", money, betFactory::get);
-        return dialog.input();
+    private List<String> getAvailableKeys() {
+        List<String> commonKeys = List.of("red", "black");
+        List<String> sectorKeys = roulette.getSectors().stream()
+                .map(Sector::getValue)
+                .toList();
+
+        List<String> availableKeys = new ArrayList<>();
+        availableKeys.addAll(commonKeys);
+        availableKeys.addAll(sectorKeys);
+
+        return availableKeys;
     }
 
-    private BigDecimal askBetMoney(BigDecimal max) {
-        Dialog<BigDecimal> moneyDialog = new BigDecimalDialog(
-            ASK_BET_MONEY_MESSAGE,
-                "Неправильный ввод.",
-                BigDecimal.ONE,
-                max
-        );
-        return moneyDialog.input();
-    }
+//    private Bet askBetFromBot(Bot bot, BigDecimal money) {
+//        System.out.println(ASK_BET_TYPE_MESSAGE);
+//        String key = bot.makeBet();
+//        System.out.println(key);
+//        return betFactory.get(money, key);
+//    }
+//
+//    private BigDecimal askBetMoneyFromBot(Bot bot) {
+//        System.out.println(ASK_BET_MONEY_MESSAGE);
+//        BigDecimal betMoney = bot.getBetMoney();
+//        System.out.println(betMoney);
+//        return betMoney;
+//    }
+//
+//    private Bet askBet(BigDecimal money) {
+//        Dialog<Bet> dialog = new BetDialog(ASK_BET_TYPE_MESSAGE, "Неправильный ввод", money, betFactory::get);
+//        return dialog.input();
+//    }
+//
+//    private BigDecimal askBetMoney(BigDecimal max) {
+//        Dialog<BigDecimal> moneyDialog = new BigDecimalDialog(
+//                ASK_BET_MONEY_MESSAGE,
+//                "Неправильный ввод.",
+//                BigDecimal.ONE,
+//                max
+//        );
+//        return moneyDialog.input();
+//    }
 }
